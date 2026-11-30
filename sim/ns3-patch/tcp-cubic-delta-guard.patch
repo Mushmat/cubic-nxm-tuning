@@ -1,0 +1,16 @@
+--- a/src/internet/model/tcp-cubic.cc	2026-10-23 08:47:18.854389442 +0000
++++ b/src/internet/model/tcp-cubic.cc	2026-10-23 08:47:18.918476020 +0000
+@@ -327,6 +327,13 @@
+     {
+         auto scale = static_cast<uint32_t>(8 * (1024 + m_beta * 1024) / 3 / (1024 - m_beta * 1024));
+         delta = (segCwnd * scale) >> 3;
++        // Guard: with Beta < ~0.25 the integer 'scale' is 3-4, so delta == 0 when the
++        // window is 1-2 segments and the loop below never terminates (simulation hangs).
++        // delta >= 1 only affects runs that would otherwise loop forever.
++        if (delta == 0)
++        {
++            delta = 1;
++        }
+         while (m_ackCnt > delta)
+         {
+             m_ackCnt -= delta;
