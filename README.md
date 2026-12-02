@@ -1,6 +1,6 @@
 # Per-network selection of TCP CUBIC's β and C
 
-Code, data and results for the paper *Supervised Selection of TCP CUBIC Parameters for Multi-User Multi-Link Networks* (title to be confirmed).
+Code, data and results for the paper *One Prediction per Network: Lightweight Tuning of TCP CUBIC for Multi-User, Multi-Link Paths*.
 
 Every network has N users sharing M links in series (N, M = 1..10, 5 networks per (N, M) cell, 500 networks). Each network is simulated in ns-3 with all 48 (β, C) pairs of the grid (16 β values × 3 C values), giving 24,000 runs. A regressor trained on these runs picks (β, C) for networks it has not seen. It is compared with default CUBIC, static tuning, Q-learning, a CUBIC-Learn-style learner, a DQN, k-NN and the upper bound (best pair per network).
 
@@ -34,10 +34,10 @@ pip install -r requirements.txt
 | Script | Produces |
 |---|---|
 | `analysis.py` | CRITIC weights, 5-fold cross-validation grouped by network, every compared method → `results/per_network.csv`, `summary.csv`, `online_curves.csv`, `meta.json` |
-| `weights_and_lemma.py` | KPI weights, share of utility variance explained by β and C (Lemma 1, Table II), decision time and model size (Table III) |
+| `weights_and_lemma.py` | KPI weights, share of utility variance explained by β and C (Section VI-C), decision time and model size (Table II) |
 | `significance.py` | Wilcoxon signed-rank tests, time for each online learner to match our method |
 | `table_main.py` | Rows of Table I with bootstrap CIs → `results/tab_main_rows.tex` |
-| `fig_delay_scaling.py` | Mean RTT per method, utility vs scenario size |
+| `fig_delay_scaling.py` | Utility vs scenario size (Fig. 3); also a mean-RTT bar chart not used in the paper |
 | `fig_convergence.py` | Improvement over default CUBIC over time |
 | `fig_kpi_corr_beta_bdp.py` | KPI correlation matrix, best β and RTT reduction vs buffer/BDP |
 
@@ -60,7 +60,7 @@ The generator first checks that the patch is applied (a low-β canary run) and s
 
 ## Dataset columns
 
-`scenario_id, n_users, n_links`, then per link i = 1..10 `cap_i` (Mb/s), `delay_i` (one-way ms), `buffer_i` (packets), `loss_i` (always 0, loss is from queue overflow only; unused links are 0), then `beta, cubic_c`, and the measured KPIs: `aggregate_throughput_mbps, per_user_throughput_mbps, jains_fairness_index, rtt_mean_ms, rtt_min_ms, loss_events_per_sec, loss_packet_ratio, bottleneck_capacity_mbps, jitter_mean_ms, availability, retransmission_rate, per_link_loss_events`.
+`scenario_id, n_users, n_links`, then per link i = 1..10 `cap<i>` (Mb/s), `delay<i>` (one-way ms), `buffer<i>` (packets), `loss<i>` (always 0, loss is from queue overflow only; unused links are 0), then `beta, cubic_c`, and the measured KPIs: `aggregate_throughput_mbps, per_user_throughput_mbps, jains_fairness_index, rtt_mean_ms, rtt_min_ms, loss_events_per_sec, loss_packet_ratio, bottleneck_capacity_mbps, jitter_mean_ms, availability, retransmission_rate, per_link_loss_events`.
 
 The utility uses throughput, availability, queuing delay against the propagation RTT, packet loss ratio and jitter (see the paper, Section III). All raw KPIs are kept, so the utility can be recomputed with other KPIs or weights.
 

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 import os
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-"""(1) KPI correlation matrix (lower: across all runs, upper: within each network)
+"""(1) KPI correlation matrix within each network (network mean removed)
    (2) best beta and our delay reduction vs buffer-to-BDP ratio (two y-axes)."""
 import glob, json
 import numpy as np
@@ -34,7 +34,9 @@ K6 = pd.DataFrame({"T_N": d.aggregate_throughput_mbps / d.bottleneck_capacity_mb
 # ---------------- (1) correlation matrix ----------------
 A = K6.corr().values
 Wn = K6.groupby(d.scenario_id).transform(lambda s: s - s.mean()).corr().values
-M = np.where(np.tril(np.ones((6, 6)), -1) == 1, A, np.where(np.triu(np.ones((6, 6)), 1) == 1, Wn, 1.0))
+M = Wn.copy()  # symmetric: correlation within each network (network mean removed), as the framework compares pairs within a network
+np.fill_diagonal(M, 1.0)
+print("across all runs:\n", np.round(A, 2)); print("within network:\n", np.round(Wn, 2))
 names = ["$T_N$", "$A_N$", "$D_N$", "$L_N$", "$J_N$", "$E_N$"]
 fig, ax = plt.subplots(figsize=(3.45, 2.95))
 im = ax.imshow(M, cmap="RdBu_r", vmin=-1, vmax=1, interpolation="nearest")
@@ -46,18 +48,14 @@ for i in range(6):
         v = M[i, j]
         ax.text(j, i, f"{v:.2f}".replace("-", "−"), ha="center", va="center", fontsize=7.6,
                 color="white" if abs(v) > 0.6 else INK)
-# highlight the redundant pair L_N - E_N in both triangles
-for (i, j) in [(3, 5), (5, 3)]:
-    ax.add_patch(plt.Rectangle((j - 0.5, i - 0.5), 1, 1, fill=False, ec=INK, lw=1.4))
 ax.set_xticks(range(6), names); ax.set_yticks(range(6), names)
 ax.tick_params(length=0)
-ax.text(5.45, -0.85, "Upper: within each network", ha="right", va="bottom", fontsize=7.4, color=INK)
-ax.text(-0.45, 6.05, "Lower: across all runs", ha="left", va="top", fontsize=7.4, color=INK)
 cb = fig.colorbar(im, ax=ax, fraction=0.046, pad=0.03)
 cb.set_label("Pearson correlation", fontsize=8)
 cb.ax.tick_params(labelsize=7.5)
 fig.tight_layout(pad=0.3)
-fig.savefig(f"{D}/figures/fig_kpi_corr.pdf"); fig.savefig(f"{D}/figures/fig_kpi_corr.png", dpi=600); fig.savefig(f"{D}/figures/fig_kpi_corr.eps")
+kw = dict(bbox_inches="tight", pad_inches=0.03)
+fig.savefig(f"{D}/figures/fig_kpi_corr.pdf", **kw); fig.savefig(f"{D}/figures/fig_kpi_corr.png", dpi=600, **kw); fig.savefig(f"{D}/figures/fig_kpi_corr.eps", **kw)
 plt.close(fig)
 
 # ---------------- (2) best beta and delay reduction vs buffer/BDP ----------------
